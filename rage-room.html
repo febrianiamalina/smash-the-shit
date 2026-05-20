@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RAGE ROOM</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Permanent+Marker&family=Special+Elite&display=swap');
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  body {
+    background:#080604;
+    color:#fff;
+    font-family:'Special Elite',cursive;
+    min-height:100vh;
+    overflow-x:hidden;
+    user-select:none;
+  }
+
+  h1 {
+    font-family:'Bebas Neue',sans-serif;
+    font-size:clamp(2.5rem,8vw,5rem);
+    text-align:center;
+    padding:16px 0 3px;
+    color:#e03000;
+    text-shadow:4px 4px 0 #000,-2px -2px 0 #600;
+    letter-spacing:10px;
+  }
+  .subtitle {
+    text-align:center; color:#6a5040; font-size:0.75rem;
+    margin-bottom:10px; letter-spacing:3px; text-transform:uppercase;
+  }
+
+  /* WEAPON BAR */
+  #weapon-bar {
+    display:flex; justify-content:center; gap:12px;
+    margin-bottom:10px; flex-wrap:wrap; padding:0 10px;
+  }
+  .weapon-btn {
+    background:#140e08; border:2px solid #302010; border-radius:6px;
+    padding:8px 14px; cursor:pointer; font-family:'Special Elite',cursive;
+    font-size:0.78rem; color:#806050; transition:all 0.15s;
+    display:flex; flex-direction:column; align-items:center; gap:2px;
+  }
+  .weapon-btn .wemoji { font-size:1.5rem; }
+  .weapon-btn:hover { border-color:#b08000; color:#b08000; }
+  .weapon-btn.active { border-color:#e03000; color:#e03000; background:#200a02; box-shadow:0 0 10px rgba(220,50,0,0.3); }
+
+  /* ROOM */
+  #room {
+    position:relative; width:100%; max-width:960px;
+    margin:0 auto; height:500px; overflow:hidden;
+    border:2px solid #1e1008; border-radius:3px;
+    background:
+      radial-gradient(ellipse 60% 50% at 50% 0%, rgba(180,90,20,0.3) 0%, transparent 70%),
+      linear-gradient(180deg,#1a1005 0%,#221508 30%,#181005 50%,#0e0904 50%,#0a0703 100%);
+  }
+  #room::before {
+    content:''; position:absolute; inset:0 0 50% 0;
+    background:repeating-conic-gradient(from 270deg at 50% -60%,
+      transparent 0deg,transparent 8deg,
+      rgba(40,20,5,0.35) 8deg,rgba(40,20,5,0.35) 9.5deg);
+    pointer-events:none; z-index:1;
+  }
+  #room::after {
+    content:''; position:absolute; bottom:0; left:0; right:0; height:50%;
+    background:
+      repeating-linear-gradient(90deg,transparent,transparent 55px,rgba(0,0,0,0.15) 55px,rgba(0,0,0,0.15) 57px),
+      repeating-linear-gradient(0deg,transparent,transparent 22px,rgba(0,0,0,0.07) 22px,rgba(0,0,0,0.07) 23px);
+    pointer-events:none; z-index:1;
+  }
+
+  #scene { position:absolute; inset:0; z-index:2; width:100%; height:100%; }
+
+  .room-item { cursor:pointer; transition:filter 0.1s; }
+  .room-item:hover { filter:brightness(1.4) drop-shadow(0 0 8px rgba(255,160,60,0.6)); }
+  .room-item.broken { filter:grayscale(1) brightness(0.25) !important; cursor:default; pointer-events:none; }
+  .room-item.smashing { animation:svgSmash 0.35s ease-out forwards; }
+
+  @keyframes svgSmash {
+    0%  { transform:scale(1) rotate(0deg); }
+    25% { transform:scale(1.3) rotate(-10deg); }
+    55% { transform:scale(0.8) rotate(20deg) translateY(8px); }
+    100%{ transform:scale(0.88) rotate(15deg) translateY(6px); filter:grayscale(1) brightness(0.25); }
+  }
+
+  /* RAGE BUTTONS */
+  #rage-buttons {
+    display:flex; justify-content:center; gap:12px;
+    margin:12px 0 6px; flex-wrap:wrap; padding:0 10px;
+  }
+  .rage-btn {
+    font-family:'Permanent Marker',cursive;
+    font-size:clamp(0.95rem,2.8vw,1.3rem);
+    padding:12px 20px; border:none; border-radius:5px;
+    cursor:pointer; letter-spacing:1px;
+    transition:transform 0.1s, box-shadow 0.1s;
+  }
+  .rage-btn:active { transform:scale(0.93) translateY(3px) !important; }
+  #btn-fuck { background:linear-gradient(135deg,#a01818,#d02828); color:#fff; box-shadow:0 5px 0 #600808,0 7px 16px rgba(180,30,30,0.4); }
+  #btn-fuck:hover { transform:translateY(-2px); box-shadow:0 7px 0 #600808,0 10px 24px rgba(180,30,30,0.5); }
+  #btn-shit { background:linear-gradient(135deg,#b05808,#d87818); color:#fff; box-shadow:0 5px 0 #703808,0 7px 16px rgba(190,100,20,0.4); }
+  #btn-shit:hover { transform:translateY(-2px); box-shadow:0 7px 0 #703808,0 10px 24px rgba(190,100,20,0.5); }
+  #btn-damn { background:linear-gradient(135deg,#602898,#8038b8); color:#fff; box-shadow:0 5px 0 #381060,0 7px 16px rgba(110,45,150,0.4); }
+  #btn-damn:hover { transform:translateY(-2px); box-shadow:0 7px 0 #381060,0 10px 24px rgba(110,45,150,0.5); }
+
+  /* BOOM */
+  #explosion { position:fixed; inset:0; pointer-events:none; z-index:100; display:flex; align-items:center; justify-content:center; }
+  .boom-text {
+    font-family:'Bebas Neue',sans-serif; font-size:clamp(3.5rem,13vw,9rem);
+    color:#ffc800; text-shadow:5px 5px 0 #000,-3px -3px 0 #e03000;
+    opacity:0; transform:scale(0.3);
+    animation:boom 0.6s cubic-bezier(0.36,0.07,0.19,0.97) forwards; letter-spacing:6px;
+  }
+  @keyframes boom {
+    0%  { opacity:0; transform:scale(0.3) rotate(-5deg); }
+    40% { opacity:1; transform:scale(1.3) rotate(3deg); }
+    70% { opacity:1; transform:scale(1.1) rotate(-1deg); }
+    100%{ opacity:0; transform:scale(1.5) rotate(2deg); }
+  }
+
+  .particle { position:fixed; pointer-events:none; z-index:99; font-size:14px; animation:fly var(--dur,0.7s) ease-out forwards; }
+  @keyframes fly {
+    0%  { transform:translate(0,0) scale(1); opacity:1; }
+    100%{ transform:translate(var(--dx),var(--dy)) scale(0); opacity:0; }
+  }
+
+  @keyframes shake {
+    0%,100%{ transform:translate(0,0); }
+    10%{ transform:translate(-7px,-3px); } 20%{ transform:translate(7px,3px); }
+    30%{ transform:translate(-5px,5px); } 40%{ transform:translate(5px,-5px); }
+    50%{ transform:translate(-4px,4px); } 60%{ transform:translate(4px,-4px); }
+    70%{ transform:translate(-2px,3px); } 80%{ transform:translate(2px,-3px); }
+    90%{ transform:translate(-1px,2px); }
+  }
+  .shaking { animation:shake 0.4s ease-in-out; }
+
+  #flash { position:fixed; inset:0; background:#fff; opacity:0; pointer-events:none; z-index:200; transition:opacity 0.04s; }
+  #flash.active { opacity:0.2; }
+
+  #stats { text-align:center; color:#554030; font-size:0.72rem; margin-top:5px; letter-spacing:1px; }
+  #stats span { color:#e03000; font-family:'Bebas Neue',sans-serif; font-size:0.9rem; }
+  #reset-btn {
+    display:block; margin:8px auto 20px;
+    background:transparent; border:1px solid #2a1a0a; color:#4a3020;
+    padding:6px 16px; font-family:'Special Elite',cursive; font-size:0.72rem;
+    cursor:pointer; border-radius:3px; letter-spacing:2px; transition:all 0.2s;
+  }
+  #reset-btn:hover { border-color:#664030; color:#886050; }
+
+  /* weapon cursor hints */
+  body.weapon-bat  { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32'%3E%3Ctext y='26' font-size='24'%3E🏏%3C/text%3E%3C/svg%3E") 4 28, crosshair; }
+  body.weapon-golf { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32'%3E%3Ctext y='26' font-size='24'%3E🏌%3C/text%3E%3C/svg%3E") 4 28, crosshair; }
+  body.weapon-gloves { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32'%3E%3Ctext y='26' font-size='24'%3E🥊%3C/text%3E%3C/svg%3E") 4 28, crosshair; }
+</style>
+</head>
+<body class="weapon-bat">
+<div id="flash"></div>
+<div id="explosion"></div>
+
+<h1>RAGE ROOM</h1>
+<p class="subtitle">only curse words are allowed</p>
+
+<div id="weapon-bar">
+  <button class="weapon-btn active" data-weapon="bat" onclick="selectWeapon(this)"><span class="wemoji">🏏</span>Baseball Bat</button>
+  <button class="weapon-btn" data-weapon="golf" onclick="selectWeapon(this)"><span class="wemoji">🏌️</span>Golf Club</button>
+  <button class="weapon-btn" data-weapon="gloves" onclick="selectWeapon(this)"><span class="wemoji">🥊</span>Boxing Gloves</button>
+</div>
+
+<div id="room">
+<svg id="scene" viewBox="0 0 960 500" xmlns="http://www.w3.org/2000/svg">
+<defs>
+  <filter id="sh"><feDropShadow dx="2" dy="5" stdDeviation="5" flood-color="#000" flood-opacity="0.85"/></filter>
+  <filter id="sh2"><feDropShadow dx="1" dy="3" stdDeviation="3" flood-color="#000" flood-opacity="0.75"/></filter>
+  <filter id="sh3"><feDropShadow dx="1" dy="2" stdDeviation="2" flood-color="#000" flood-opacity="0.65"/></filter>
+</defs>
+
+<!-- ══ BACK WALL LARGE FURNITURE ══ -->
+
+<!-- Wardrobe far left -->
+<g class="room-item" id="i1" onclick="smashItem(this)" filter="url(#sh)">
+  <rect x="10" y="40" width="130" height="240" rx="3" fill="#3d2510"/>
+  <rect x="13" y="43" width="124" height="234" rx="2" fill="#4a2e14"/>
+  <line x1="75" y1="43" x2="75" y2="277" stroke="#2a1a08" stroke-width="3"/>
+  <rect x="17" y="48" width="54" height="100" rx="1" fill="#3a2310"/>
+  <rect x="79" y="48" width="54" height="100" rx="1" fill="#3a2310"/>
+  <circle cx="72" cy="100" r="5" fill="#8a6030"/><circle cx="78" cy="100" r="5" fill="#8a6030"/>
+  <rect x="17" y="155" width="54" height="115" rx="1" fill="#3a2310"/>
+  <rect x="79" y="155" width="54" height="115" rx="1" fill="#3a2310"/>
+  <circle cx="72" cy="210" r="5" fill="#8a6030"/><circle cx="78" cy="210" r="5" fill="#8a6030"/>
+  <rect x="8" y="34" width="134" height="10" rx="2" fill="#2a1808"/>
+</g>
+
+<!-- Hanging coats on wall left -->
+<g class="room-item" id="i2" onclick="smashItem(this)" filter="url(#sh2)">
+  <line x1="155" y1="25" x2="155" y2="45" stroke="#3a2010" stroke-width="4"/>
+  <line x1="145" y1="25" x2="250" y2="25" stroke="#3a2010" stroke-width="5"/>
+  <path d="M163,43 Q150,65 148,140 Q148,160 168,162 Q188,160 188,140 Q185,65 170,43Z" fill="#2a3a2a" opacity="0.85"/>
+  <path d="M163,43 Q170,36 177,43" fill="none" stroke="#5a4828" stroke-width="2.5"/>
+  <path d="M198,43 Q185,68 183,145 Q183,165 203,167 Q223,165 223,145 Q220,68 208,43Z" fill="#3a2a1a" opacity="0.85"/>
+  <path d="M198,43 Q205,36 212,43" fill="none" stroke="#5a4828" stroke-width="2.5"/>
+  <path d="M228,43 Q215,70 213,148 Q213,168 233,170 Q253,168 253,148 Q250,70 238,43Z" fill="#2a2a4a" opacity="0.85"/>
+  <path d="M228,43 Q235,36 242,43" fill="none" stroke="#5a4828" stroke-width="2.5"/>
+</g>
+
+<!-- Old dresser left-center -->
+<g class="room-item" id="i3" onclick="smashItem(this)" filter="url(#sh)">
+  <rect x="168" y="155" width="155" height="145" rx="3" fill="#3a2210"/>
+  <rect x="171" y="158" width="149" height="139" rx="2" fill="#452810"/>
+  <rect x="175" y="163" width="66" height="40" rx="1" fill="#3a2010"/>
+  <rect x="248" y="163" width="66" height="40" rx="1" fill="#3a2010"/>
+  <circle cx="207" cy="184" r="5" fill="#7a5020"/><circle cx="215" cy="184" r="5" fill="#7a5020"/>
+  <circle cx="280" cy="184" r="5" fill="#7a5020"/><circle cx="288" cy="184" r="5" fill="#7a5020"/>
+  <rect x="175" y="210" width="66" height="40" rx="1" fill="#3a2010"/>
+  <rect x="248" y="210" width="66" height="40" rx="1" fill="#3a2010"/>
+  <circle cx="207" cy="231" r="5" fill="#7a5020"/><circle cx="215" cy="231" r="5" fill="#7a5020"/>
+  <circle cx="280" cy="231" r="5" fill="#7a5020"/><circle cx="288" cy="231" r="5" fill="#7a5020"/>
+  <rect x="175" y="257" width="139" height="38" rx="1" fill="#3a2010"/>
+  <circle cx="244" cy="276" r="5" fill="#7a5020"/>
+</g>
+
+<!-- Stuff on dresser top -->
+<g class="room-item" id="i4" onclick="smashItem(this)" filter="url(#sh3)">
+  <path d="M178,140 Q178,156 190,158 Q202,160 202,155 L202,132 Q202,120 190,118 Q178,122 178,140Z" fill="#5a3a10"/>
+  <rect x="210" y="130" width="35" height="27" rx="1" fill="#3a2a10"/>
+  <circle cx="272" cy="145" r="18" fill="#1a1808" stroke="#4a3818" stroke-width="4"/>
+  <line x1="272" y1="130" x2="272" y2="145" stroke="#8a7040" stroke-width="2.5"/>
+  <line x1="272" y1="145" x2="282" y2="151" stroke="#8a7040" stroke-width="2.5"/>
+  <rect x="295" y="120" width="12" height="38" rx="3" fill="#c8b880"/>
+  <ellipse cx="301" cy="119" rx="4" ry="5" fill="#e87820" opacity="0.85"/>
+</g>
+
+<!-- Old bookshelf right wall -->
+<g class="room-item" id="i5" onclick="smashItem(this)" filter="url(#sh)">
+  <rect x="815" y="30" width="140" height="255" rx="2" fill="#3a2210"/>
+  <rect x="818" y="33" width="134" height="249" rx="1" fill="#452810"/>
+  <rect x="818" y="105" width="134" height="7" fill="#2a1808"/>
+  <rect x="818" y="175" width="134" height="7" fill="#2a1808"/>
+  <rect x="818" y="245" width="134" height="7" fill="#2a1808"/>
+  <!-- top shelf books -->
+  <rect x="822" y="38" width="14" height="65" fill="#8a2010"/>
+  <rect x="838" y="42" width="12" height="61" fill="#1a4a8a"/>
+  <rect x="852" y="38" width="16" height="65" fill="#2a7a2a"/>
+  <rect x="870" y="44" width="11" height="59" fill="#8a7010"/>
+  <rect x="883" y="38" width="15" height="65" fill="#6a1a6a"/>
+  <rect x="900" y="42" width="13" height="61" fill="#1a6a5a"/>
+  <rect x="915" y="38" width="12" height="65" fill="#8a4010"/>
+  <rect x="929" y="40" width="14" height="63" fill="#3a3a8a"/>
+  <!-- mid shelf -->
+  <rect x="822" y="112" width="17" height="61" fill="#3a6a1a"/>
+  <rect x="841" y="116" width="13" height="57" fill="#7a1a2a"/>
+  <rect x="856" y="112" width="15" height="61" fill="#1a3a7a"/>
+  <rect x="873" y="114" width="12" height="59" fill="#6a5a10"/>
+  <rect x="887" y="112" width="16" height="61" fill="#4a1a6a"/>
+  <rect x="905" y="116" width="13" height="57" fill="#1a5a4a"/>
+  <rect x="920" y="112" width="15" height="61" fill="#7a3a10"/>
+  <!-- bottom shelf misc -->
+  <rect x="824" y="182" width="36" height="35" rx="2" fill="#5a3a10"/>
+  <rect x="864" y="187" width="24" height="30" rx="1" fill="#2a5a3a"/>
+  <circle cx="904" cy="207" r="16" fill="#1a1a1a"/>
+  <rect x="924" y="180" width="24" height="38" rx="2" fill="#5a2a10"/>
+  <ellipse cx="835" cy="287" rx="28" ry="18" fill="#3a2810"/>
+</g>
+
+<!-- Tall lamp right of bookshelf -->
+<g class="room-item" id="i6" onclick="smashItem(this)" filter="url(#sh2)">
+  <rect x="798" y="320" width="9" height="150" fill="#4a3818"/>
+  <rect x="786" y="466" width="33" height="8" rx="4" fill="#3a2a10"/>
+  <polygon points="778,320 824,320 816,250 786,250" fill="#6a5838" opacity="0.8"/>
+  <polygon points="781,320 821,320 814,254 788,254" fill="#1a1208" opacity="0.55"/>
+  <ellipse cx="802" cy="321" rx="23" ry="6" fill="#3a2a10"/>
+</g>
+
+<!-- Old TV on stand center back -->
+<g class="room-item" id="i7" onclick="smashItem(this)" filter="url(#sh)">
+  <rect x="415" y="155" width="130" height="85" rx="3" fill="#2a1a08"/>
+  <rect x="420" y="159" width="120" height="72" rx="2" fill="#1a1005"/>
+  <rect x="423" y="162" width="114" height="62" rx="1" fill="#080808"/>
+  <rect x="426" y="165" width="50" height="32" fill="#0a1018" opacity="0.7"/>
+  <rect x="473" y="244" width="16" height="28" rx="1" fill="#201408"/>
+  <rect x="463" y="272" width="36" height="7" rx="3" fill="#201408"/>
+  <circle cx="525" cy="195" r="4" fill="#3a2808"/>
+</g>
+
+<!-- Old painting/frame on back wall center -->
+<g class="room-item" id="i8" onclick="smashItem(this)" filter="url(#sh2)">
+  <rect x="570" y="48" width="110" height="88" rx="3" fill="#2a1808"/>
+  <rect x="575" y="52" width="100" height="80" rx="2" fill="#1a1208"/>
+  <rect x="578" y="55" width="94" height="74" fill="#0a0a08"/>
+  <ellipse cx="622" cy="88" rx="28" ry="22" fill="#3a2010" opacity="0.75"/>
+  <rect x="582" y="100" width="82" height="22" fill="#1a2a10" opacity="0.6"/>
+  <line x1="625" y1="52" x2="625" y2="129" stroke="#2a1a08" stroke-width="2" opacity="0.5"/>
+</g>
+
+<!-- Broken mirror on wall -->
+<g class="room-item" id="i9" onclick="smashItem(this)" filter="url(#sh2)">
+  <rect x="360" y="48" width="88" height="120" rx="3" fill="#2a1808"/>
+  <rect x="364" y="52" width="80" height="112" rx="2" fill="#1a2830"/>
+  <line x1="404" y1="52" x2="375" y2="100" stroke="#4a7090" stroke-width="1.5" opacity="0.9"/>
+  <line x1="404" y1="52" x2="432" y2="95" stroke="#4a7090" stroke-width="1.5" opacity="0.9"/>
+  <line x1="404" y1="52" x2="415" y2="148" stroke="#4a7090" stroke-width="1" opacity="0.7"/>
+  <line x1="375" y1="100" x2="364" y2="135" stroke="#4a7090" stroke-width="1" opacity="0.6"/>
+  <line x1="432" y1="95" x2="444" y2="128" stroke="#4a7090" stroke-width="1" opacity="0.6"/>
+</g>
+
+<!-- ══ MID ZONE ITEMS ══ -->
+
+<!-- Old wooden desk center right -->
+<g class="room-item" id="i10" onclick="smashItem(this)" filter="url(#sh)">
+  <rect x="548" y="295" width="185" height="14" rx="2" fill="#3a2510"/>
+  <rect x="550" y="309" width="5" height="95" fill="#2a1808"/>
+  <rect x="728" y="309" width="5" height="95" fill="#2a1808"/>
+  <rect x="560" y="309" width="5" height="95" fill="#2a1808"/>
+  <rect x="718" y="309" width="5" height="95" fill="#2a1808"/>
+  <!-- drawer -->
+  <rect x="590" y="316" width="100" height="45" rx="2" fill="#2a1808"/>
+  <circle cx="640" cy="339" r="5" fill="#6a4818"/>
+</g>
+
+<!-- Computer monitor on desk -->
+<g class="room-item" id="i11" onclick="smashItem(this)" filter="url(#sh2)">
+  <rect x="578" y="225" width="100" height="73" rx="3" fill="#252015"/>
+  <rect x="582" y="229" width="92" height="62" rx="2" fill="#080808"/>
+  <rect x="585" y="232" width="48" height="30" fill="#081018" opacity="0.7"/>
+  <rect x="623" y="298" width="22" height="18" rx="1" fill="#1a1810"/>
+  <rect x="611" y="316" width="46" height="6" rx="3" fill="#151210"/>
+  <!-- keyboard -->
+  <rect x="572" y="280" width="88" height="17" rx="3" fill="#1a1810"/>
+  <rect x="576" y="283" width="80" height="11" rx="2" fill="#111008"/>
+</g>
+
+<!-- Old radio/cassette on desk -->
+<g class="room-item" id="i12" onclick="smashItem(this)" filter="url(#sh3)">
+  <rect x="668" y="260" width="60" height="36" rx="3" fill="#2a2018"/>
+  <rect x="671" y="263" width="30" height="20" rx="2" fill="#101008"/>
+  <circle cx="710" cy="275" r="9" fill="#1a1810"/>
+  <circle cx="710" cy="275" r="5" fill="#252015"/>
+  <rect x="671" y="286" width="55" height="5" rx="1" fill="#1a1808"/>
+  <circle cx="718" cy="266" r="3" fill="#8a1010"/>
+</g>
+
+<!-- ══ FLOOR ITEMS ══ -->
+
+<!-- Bicycle center-right floor -->
+<g class="room-item" id="i13" onclick="smashItem(this)" filter="url(#sh)">
+  <circle cx="668" cy="400" r="62" fill="none" stroke="#3a3020" stroke-width="9"/>
+  <circle cx="668" cy="400" r="11" fill="#3a3020"/>
+  <circle cx="778" cy="400" r="62" fill="none" stroke="#3a3020" stroke-width="9"/>
+  <circle cx="778" cy="400" r="11" fill="#3a3020"/>
+  <line x1="668" y1="400" x2="723" y2="338" stroke="#4a3820" stroke-width="8"/>
+  <line x1="723" y1="338" x2="778" y2="400" stroke="#4a3820" stroke-width="8"/>
+  <line x1="723" y1="338" x2="723" y2="400" stroke="#4a3820" stroke-width="6"/>
+  <line x1="668" y1="400" x2="723" y2="400" stroke="#4a3820" stroke-width="8"/>
+  <line x1="723" y1="338" x2="733" y2="320" stroke="#5a4828" stroke-width="6"/>
+  <line x1="726" y1="318" x2="748" y2="318" stroke="#5a4828" stroke-width="7"/>
+  <line x1="723" y1="338" x2="712" y2="322" stroke="#5a4828" stroke-width="5"/>
+  <rect x="700" y="314" width="28" height="10" rx="5" fill="#5a4828"/>
+</g>
+
+<!-- Big stacked boxes floor left -->
+<g class="room-item" id="i14" onclick="smashItem(this)" filter="url(#sh)">
+  <rect x="330" y="370" width="105" height="100" rx="2" fill="#5a4020"/>
+  <rect x="333" y="373" width="99" height="94" rx="1" fill="#6a4a24"/>
+  <line x1="382" y1="373" x2="382" y2="467" stroke="#4a3010" stroke-width="2.5"/>
+  <line x1="333" y1="420" x2="432" y2="420" stroke="#4a3010" stroke-width="2.5"/>
+  <rect x="348" y="302" width="80" height="70" rx="2" fill="#4a3818"/>
+  <rect x="351" y="305" width="74" height="64" rx="1" fill="#5a4420"/>
+  <line x1="388" y1="305" x2="388" y2="369" stroke="#3a2808" stroke-width="2"/>
+  <rect x="360" y="252" width="58" height="52" rx="2" fill="#3a2c12"/>
+  <rect x="363" y="255" width="52" height="46" rx="1" fill="#4a381a"/>
+  <line x1="389" y1="255" x2="389" y2="300" stroke="#2a1a08" stroke-width="2"/>
+  <line x1="360" y1="278" x2="418" y2="278" stroke="#2a1a08" stroke-width="3"/>
+</g>
+
+<!-- Old suitcase floor -->
+<g class="room-item" id="i15" onclick="smashItem(this)" filter="url(#sh2)">
+  <rect x="50" y="390" width="112" height="75" rx="7" fill="#2a3a50"/>
+  <rect x="53" y="393" width="106" height="69" rx="6" fill="#3a4a60"/>
+  <rect x="89" y="383" width="34" height="12" rx="4" fill="#2a3848"/>
+  <line x1="53" y1="428" x2="162" y2="428" stroke="#2a3848" stroke-width="4"/>
+  <rect x="103" y="422" width="10" height="14" rx="3" fill="#7a6030"/>
+  <rect x="62" y="400" width="24" height="16" rx="2" fill="#8a2010" opacity="0.8"/>
+  <rect x="118" y="432" width="22" height="14" rx="2" fill="#1a4a8a" opacity="0.8"/>
+</g>
+
+<!-- Rolled carpet floor -->
+<g class="room-item" id="i16" onclick="smashItem(this)" filter="url(#sh2)">
+  <ellipse cx="200" cy="455" rx="20" ry="45" fill="#3a2818"/>
+  <ellipse cx="200" cy="455" rx="16" ry="41" fill="#4a3420"/>
+  <ellipse cx="200" cy="455" rx="12" ry="37" fill="#2a1810"/>
+  <ellipse cx="200" cy="455" rx="8" ry="33" fill="#3a2818"/>
+  <ellipse cx="200" cy="455" rx="4" ry="28" fill="#4a3420"/>
+</g>
+
+<!-- Metal tub/bucket center floor -->
+<g class="room-item" id="i17" onclick="smashItem(this)" filter="url(#sh2)">
+  <ellipse cx="483" cy="368" rx="50" ry="16" fill="#2a2820"/>
+  <path d="M433,332 Q433,368 483,384 Q533,368 533,332 Z" fill="#3a3828"/>
+  <ellipse cx="483" cy="332" rx="50" ry="16" fill="#4a4840"/>
+  <ellipse cx="483" cy="332" rx="42" ry="11" fill="#2a2820"/>
+  <path d="M438,332 Q438,305 483,305 Q528,305 528,332" fill="none" stroke="#5a5848" stroke-width="6"/>
+</g>
+
+<!-- Wooden crates stacked right floor -->
+<g class="room-item" id="i18" onclick="smashItem(this)" filter="url(#sh)">
+  <rect x="842" y="400" width="90" height="68" rx="2" fill="#4a3010"/>
+  <line x1="887" y1="400" x2="887" y2="468" stroke="#3a2008" stroke-width="3.5"/>
+  <line x1="842" y1="434" x2="932" y2="434" stroke="#3a2008" stroke-width="3.5"/>
+  <rect x="855" y="344" width="70" height="58" rx="2" fill="#3a2408"/>
+  <line x1="890" y1="344" x2="890" y2="402" stroke="#2a1808" stroke-width="3"/>
+  <line x1="855" y1="373" x2="925" y2="373" stroke="#2a1808" stroke-width="3"/>
+  <rect x="865" y="302" width="52" height="44" rx="2" fill="#4a3010"/>
+  <line x1="891" y1="302" x2="891" y2="346" stroke="#3a2008" stroke-width="2.5"/>
+  <line x1="865" y1="324" x2="917" y2="324" stroke="#3a2008" stroke-width="2.5"/>
+</g>
+
+<!-- Fallen chair floor -->
+<g class="room-item" id="i19" onclick="smashItem(this)" filter="url(#sh2)" transform="translate(455,415) rotate(-35)">
+  <rect x="0" y="0" width="60" height="6" rx="2" fill="#3a2410"/>
+  <rect x="5" y="6" width="6" height="40" rx="1" fill="#3a2410"/>
+  <rect x="49" y="6" width="6" height="40" rx="1" fill="#3a2410"/>
+  <rect x="2" y="46" width="56" height="6" rx="2" fill="#3a2410"/>
+  <rect x="5" y="-30" width="6" height="33" rx="1" fill="#3a2410"/>
+  <rect x="49" y="-30" width="6" height="33" rx="1" fill="#3a2410"/>
+  <rect x="2" y="-33" width="56" height="7" rx="2" fill="#3a2410"/>
+</g>
+
+<!-- Another chair upright -->
+<g class="room-item" id="i20" onclick="smashItem(this)" filter="url(#sh2)">
+  <rect x="260" y="380" width="65" height="6" rx="2" fill="#3a2410"/>
+  <rect x="264" y="386" width="6" height="48" rx="1" fill="#3a2410"/>
+  <rect x="313" y="386" width="6" height="48" rx="1" fill="#3a2410"/>
+  <rect x="258" y="434" width="69" height="6" rx="2" fill="#3a2410"/>
+  <rect x="264" y="340" width="6" height="42" rx="1" fill="#3a2410"/>
+  <rect x="313" y="340" width="6" height="42" rx="1" fill="#3a2410"/>
+  <rect x="258" y="337" width="69" height="7" rx="2" fill="#3a2410"/>
+  <rect x="256" y="375" width="73" height="8" rx="2" fill="#3a2410"/>
+</g>
+
+<!-- Pile of old junk/clutter left floor -->
+<g class="room-item" id="i21" onclick="smashItem(this)" filter="url(#sh2)">
+  <ellipse cx="118" cy="472" rx="72" ry="20" fill="#0a0806" opacity="0.7"/>
+  <rect x="55" y="420" width="42" height="55" rx="2" fill="#3a2810"/>
+  <rect x="63" y="415" width="26" height="12" rx="1" fill="#2a1c08"/>
+  <rect x="100" y="430" width="38" height="45" rx="2" fill="#2a3818"/>
+  <rect x="108" y="422" width="22" height="12" rx="1" fill="#1a2810"/>
+  <circle cx="155" cy="450" r="22" fill="none" stroke="#3a2a10" stroke-width="10"/>
+  <rect x="68" y="450" width="55" height="9" rx="3" fill="#3a3020"/>
+  <rect x="102" y="460" width="40" height="7" rx="2" fill="#2a2018"/>
+</g>
+
+<!-- Old washing machine / appliance -->
+<g class="room-item" id="i22" onclick="smashItem(this)" filter="url(#sh)">
+  <rect x="455" y="395" width="90" height="80" rx="3" fill="#252520"/>
+  <rect x="458" y="398" width="84" height="74" rx="2" fill="#2d2d28"/>
+  <circle cx="500" cy="435" r="28" fill="#1a1a18" stroke="#3a3830" stroke-width="5"/>
+  <circle cx="500" cy="435" r="18" fill="#111110" stroke="#2a2a28" stroke-width="3"/>
+  <circle cx="500" cy="435" r="8" fill="#0a0a08"/>
+  <circle cx="468" cy="408" r="5" fill="#3a1010"/>
+  <circle cx="480" cy="408" r="5" fill="#1a3a1a"/>
+  <rect x="488" y="403" width="22" height="8" rx="2" fill="#1a1a18"/>
+</g>
+
+<!-- Stack of old books on floor -->
+<g class="room-item" id="i23" onclick="smashItem(this)" filter="url(#sh2)">
+  <rect x="178" y="430" width="70" height="14" rx="1" fill="#8a2010" transform="rotate(5,178,430)"/>
+  <rect x="180" y="418" width="65" height="13" rx="1" fill="#1a4a8a" transform="rotate(-3,180,418)"/>
+  <rect x="182" y="406" width="62" height="13" rx="1" fill="#2a7a2a" transform="rotate(4,182,406)"/>
+  <rect x="184" y="394" width="60" height="13" rx="1" fill="#8a7010" transform="rotate(-2,184,394)"/>
+  <rect x="183" y="382" width="63" height="13" rx="1" fill="#6a1a6a" transform="rotate(3,183,382)"/>
+  <rect x="181" y="370" width="66" height="13" rx="1" fill="#1a6a5a" transform="rotate(-4,181,370)"/>
+</g>
+
+<!-- Old ladder leaning -->
+<g class="room-item" id="i24" onclick="smashItem(this)" filter="url(#sh2)">
+  <line x1="750" y1="180" x2="730" y2="470" stroke="#4a3010" stroke-width="10" stroke-linecap="round"/>
+  <line x1="795" y1="180" x2="775" y2="470" stroke="#4a3010" stroke-width="10" stroke-linecap="round"/>
+  <line x1="752" y1="228" x2="796" y2="226" stroke="#4a3010" stroke-width="7"/>
+  <line x1="747" y1="278" x2="791" y2="276" stroke="#4a3010" stroke-width="7"/>
+  <line x1="742" y1="328" x2="786" y2="326" stroke="#4a3010" stroke-width="7"/>
+  <line x1="737" y1="378" x2="781" y2="376" stroke="#4a3010" stroke-width="7"/>
+  <line x1="732" y1="428" x2="776" y2="426" stroke="#4a3010" stroke-width="7"/>
+</g>
+
+<!-- Broken vase on floor -->
+<g class="room-item" id="i25" onclick="smashItem(this)" filter="url(#sh3)">
+  <path d="M560,445 Q545,430 543,415 Q543,400 555,398 Q568,396 572,408 Q580,425 575,445Z" fill="#5a3a10"/>
+  <path d="M560,445 Q575,430 577,415 Q577,400 565,398" fill="none" stroke="#5a3a10" stroke-width="3"/>
+</g>
+
+<!-- Old typewriter on floor -->
+<g class="room-item" id="i26" onclick="smashItem(this)" filter="url(#sh2)">
+  <rect x="85" y="340" width="75" height="48" rx="3" fill="#252015"/>
+  <rect x="88" y="343" width="69" height="38" rx="2" fill="#1a1810"/>
+  <rect x="91" y="346" width="63" height="20" rx="1" fill="#111008"/>
+  <!-- keys -->
+  <rect x="92" y="369" width="8" height="7" rx="1" fill="#2a2018"/>
+  <rect x="103" y="369" width="8" height="7" rx="1" fill="#2a2018"/>
+  <rect x="114" y="369" width="8" height="7" rx="1" fill="#2a2018"/>
+  <rect x="125" y="369" width="8" height="7" rx="1" fill="#2a2018"/>
+  <rect x="136" y="369" width="8" height="7" rx="1" fill="#2a2018"/>
+  <rect x="147" y="369" width="8" height="7" rx="1" fill="#2a2018"/>
+  <rect x="85" y="388" width="75" height="8" rx="2" fill="#1a1808"/>
+</g>
+
+<!-- Old gramophone -->
+<g class="room-item" id="i27" onclick="smashItem(this)" filter="url(#sh2)">
+  <rect x="610" y="420" width="18" height="55" rx="2" fill="#3a2810"/>
+  <rect x="600" y="472" width="38" height="8" rx="4" fill="#2a1a08"/>
+  <ellipse cx="619" cy="420" rx="36" ry="10" fill="#3a2810"/>
+  <path d="M619,410 Q650,385 668,355 Q672,348 665,345 Q658,342 654,350 Q636,380 608,408Z" fill="#3a3020"/>
+  <ellipse cx="619" cy="420" rx="28" ry="7" fill="#2a1808"/>
+  <circle cx="619" cy="420" r="6" fill="#4a3818"/>
+</g>
+
+<!-- Pile of rags/fabric floor -->
+<g class="room-item" id="i28" onclick="smashItem(this)" filter="url(#sh3)">
+  <ellipse cx="312" cy="478" rx="55" ry="18" fill="#2a2018" opacity="0.9"/>
+  <path d="M265,468 Q280,455 312,460 Q344,455 358,468 Q344,478 312,475 Q280,478 265,468Z" fill="#3a2a18"/>
+  <path d="M270,462 Q290,452 312,456 Q334,452 350,462" fill="none" stroke="#4a3828" stroke-width="4"/>
+</g>
+
+<!-- Old fan on floor -->
+<g class="room-item" id="i29" onclick="smashItem(this)" filter="url(#sh2)">
+  <rect x="543" y="450" width="10" height="25" rx="2" fill="#2a2018"/>
+  <rect x="533" y="472" width="30" height="8" rx="4" fill="#1a1810"/>
+  <circle cx="548" cy="438" r="22" fill="none" stroke="#2a2020" stroke-width="6"/>
+  <circle cx="548" cy="438" r="14" fill="#1a1818"/>
+  <circle cx="548" cy="438" r="6" fill="#2a2820"/>
+  <line x1="548" y1="416" x2="548" y2="425" stroke="#3a3828" stroke-width="4" stroke-linecap="round"/>
+  <line x1="548" y1="451" x2="548" y2="460" stroke="#3a3828" stroke-width="4" stroke-linecap="round"/>
+  <line x1="526" y1="438" x2="535" y2="438" stroke="#3a3828" stroke-width="4" stroke-linecap="round"/>
+  <line x1="561" y1="438" x2="570" y2="438" stroke="#3a3828" stroke-width="4" stroke-linecap="round"/>
+</g>
+
+<!-- Rolled newspaper/tubes on floor -->
+<g class="room-item" id="i30" onclick="smashItem(this)" filter="url(#sh3)">
+  <ellipse cx="458" cy="475" rx="8" ry="22" fill="#6a5828" transform="rotate(-20,458,475)"/>
+  <ellipse cx="475" cy="472" rx="7" ry="20" fill="#5a4820" transform="rotate(15,475,472)"/>
+  <ellipse cx="490" cy="476" rx="8" ry="21" fill="#6a5828" transform="rotate(-10,490,476)"/>
+  <ellipse cx="507" cy="473" rx="7" ry="19" fill="#5a4820" transform="rotate(25,507,473)"/>
+</g>
+
+<!-- Floor shadows -->
+<ellipse cx="75" cy="280" rx="80" ry="12" fill="#000" opacity="0.45"/>
+<ellipse cx="243" cy="300" rx="90" ry="12" fill="#000" opacity="0.35"/>
+<ellipse cx="877" cy="285" rx="85" ry="12" fill="#000" opacity="0.4"/>
+<ellipse cx="723" cy="463" rx="75" ry="14" fill="#000" opacity="0.35"/>
+<ellipse cx="383" cy="470" rx="62" ry="12" fill="#000" opacity="0.3"/>
+<ellipse cx="500" cy="480" rx="50" ry="10" fill="#000" opacity="0.25"/>
+
+<!-- Wall cracks -->
+<line x1="270" y1="28" x2="285" y2="85" stroke="#110c05" stroke-width="1.5" opacity="0.5"/>
+<line x1="285" y1="85" x2="278" y2="130" stroke="#110c05" stroke-width="1" opacity="0.35"/>
+<line x1="700" y1="20" x2="718" y2="62" stroke="#110c05" stroke-width="1.5" opacity="0.45"/>
+
+</svg>
+</div>
+
+<div id="rage-buttons">
+  <button class="rage-btn" id="btn-fuck" onclick="rageSmash('FUCKKK!!','heavy')">FUCKKK 💥</button>
+  <button class="rage-btn" id="btn-shit" onclick="rageSmash('SHITTT!!','medium')">SHITTT 🤬</button>
+  <button class="rage-btn" id="btn-damn" onclick="rageSmash('DAMN ITTT','light')">DAMN ITTT 👊</button>
+</div>
+
+<div id="stats">smashed: <span id="count">0</span> / <span id="total">0</span></div>
+<button id="reset-btn" onclick="resetRoom()">↺ reset the room</button>
+
+<script>
+// ── AUDIO ──────────────────────────────────────────────────────
+let audioCtx = null;
+function ctx() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  return audioCtx;
+}
+
+function noise(ac, dur) {
+  const len = ac.sampleRate * dur;
+  const buf = ac.createBuffer(1, len, ac.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+  const s = ac.createBufferSource(); s.buffer = buf; return s;
+}
+
+// FUCKKK — massive wood explosion: deep boom + splintering crack
+function playHeavyCrash() {
+  const ac = ctx(), t = ac.currentTime;
+  // deep thud
+  const o1 = ac.createOscillator(); o1.type = 'sine';
+  o1.frequency.setValueAtTime(90, t);
+  o1.frequency.exponentialRampToValueAtTime(28, t + 0.5);
+  const g1 = ac.createGain(); g1.gain.setValueAtTime(1.2, t); g1.gain.exponentialRampToValueAtTime(0.001, t + 0.55);
+  o1.connect(g1); g1.connect(ac.destination); o1.start(t); o1.stop(t + 0.6);
+  // mid thud
+  const o2 = ac.createOscillator(); o2.type = 'sine';
+  o2.frequency.setValueAtTime(180, t); o2.frequency.exponentialRampToValueAtTime(55, t + 0.3);
+  const g2 = ac.createGain(); g2.gain.setValueAtTime(0.7, t); g2.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
+  o2.connect(g2); g2.connect(ac.destination); o2.start(t); o2.stop(t + 0.4);
+  // wood splinter noise
+  const n = noise(ac, 0.5); const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1800;
+  const gn = ac.createGain(); gn.gain.setValueAtTime(0.8, t); gn.gain.exponentialRampToValueAtTime(0.001, t + 0.45);
+  n.connect(lp); lp.connect(gn); gn.connect(ac.destination); n.start(t); n.stop(t + 0.5);
+  // high crack snap
+  const n2 = noise(ac, 0.15); const hp = ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 3000;
+  const gn2 = ac.createGain(); gn2.gain.setValueAtTime(0.5, t + 0.05); gn2.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
+  n2.connect(hp); hp.connect(gn2); gn2.connect(ac.destination); n2.start(t + 0.05); n2.stop(t + 0.2);
+}
+
+// SHITTT — glass shattering: sharp high burst + tinkling
+function playGlassShatter() {
+  const ac = ctx(), t = ac.currentTime;
+  // impact thud
+  const o = ac.createOscillator(); o.type = 'sine';
+  o.frequency.setValueAtTime(300, t); o.frequency.exponentialRampToValueAtTime(80, t + 0.12);
+  const go = ac.createGain(); go.gain.setValueAtTime(0.6, t); go.gain.exponentialRampToValueAtTime(0.001, t + 0.15);
+  o.connect(go); go.connect(ac.destination); o.start(t); o.stop(t + 0.18);
+  // glass noise burst
+  const n = noise(ac, 0.7);
+  const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 5500; bp.Q.value = 0.4;
+  const hp = ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 3000;
+  const gn = ac.createGain(); gn.gain.setValueAtTime(0.9, t); gn.gain.exponentialRampToValueAtTime(0.001, t + 0.65);
+  n.connect(bp); bp.connect(hp); hp.connect(gn); gn.connect(ac.destination); n.start(t); n.stop(t + 0.7);
+  // tinkling tail — high sine bursts
+  [0.1, 0.2, 0.32, 0.45, 0.58].forEach((delay, i) => {
+    const oT = ac.createOscillator(); oT.type = 'sine';
+    oT.frequency.value = 2800 + Math.random() * 3000;
+    const gT = ac.createGain(); gT.gain.setValueAtTime(0.18 - i * 0.03, t + delay);
+    gT.gain.exponentialRampToValueAtTime(0.001, t + delay + 0.12);
+    oT.connect(gT); gT.connect(ac.destination); oT.start(t + delay); oT.stop(t + delay + 0.15);
+  });
+}
+
+// DAMN ITTT — metal clang: resonant metallic ring
+function playMetalClang() {
+  const ac = ctx(), t = ac.currentTime;
+  // impact
+  const o0 = ac.createOscillator(); o0.type = 'sine';
+  o0.frequency.setValueAtTime(200, t); o0.frequency.exponentialRampToValueAtTime(60, t + 0.2);
+  const g0 = ac.createGain(); g0.gain.setValueAtTime(0.8, t); g0.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
+  o0.connect(g0); g0.connect(ac.destination); o0.start(t); o0.stop(t + 0.3);
+  // metal ring harmonics
+  [320, 640, 960, 1280, 1720, 2200].forEach((freq, i) => {
+    const o = ac.createOscillator(); o.type = 'sine';
+    o.frequency.value = freq + (Math.random() - 0.5) * 30;
+    const g = ac.createGain(); const vol = 0.35 / (i * 0.5 + 1);
+    g.gain.setValueAtTime(vol, t + 0.01); g.gain.exponentialRampToValueAtTime(0.001, t + 1.2 - i * 0.1);
+    o.connect(g); g.connect(ac.destination); o.start(t + 0.01); o.stop(t + 1.3);
+  });
+  // metal scrape noise
+  const n = noise(ac, 0.35);
+  const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2500; bp.Q.value = 2;
+  const gn = ac.createGain(); gn.gain.setValueAtTime(0.3, t); gn.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
+  n.connect(bp); bp.connect(gn); gn.connect(ac.destination); n.start(t); n.stop(t + 0.35);
+}
+
+// ── WEAPON ─────────────────────────────────────────────────────
+let currentWeapon = 'bat';
+
+function selectWeapon(btn) {
+  document.querySelectorAll('.weapon-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  currentWeapon = btn.dataset.weapon;
+  document.body.className = 'weapon-' + currentWeapon;
+}
+
+function weaponSound() {
+  if (currentWeapon === 'bat') playHeavyCrash();
+  else if (currentWeapon === 'golf') playGlassShatter();
+  else if (currentWeapon === 'gloves') playMetalClang();
+}
+
+function weaponVibrate() {
+  if (!navigator.vibrate) return;
+  if (currentWeapon === 'bat') navigator.vibrate([40, 10, 80]);
+  else if (currentWeapon === 'golf') navigator.vibrate([20, 5, 30, 5, 20]);
+  else if (currentWeapon === 'gloves') navigator.vibrate([60, 15, 40]);
+}
+
+// ── SMASH LOGIC ─────────────────────────────────────────────────
+let destroyed = 0;
+const allItems = document.querySelectorAll('.room-item');
+const total = allItems.length;
+document.getElementById('total').textContent = total;
+
+function updateStats() { document.getElementById('count').textContent = destroyed; }
+
+function smashItem(el) {
+  if (el.classList.contains('broken') || el.classList.contains('smashing')) return;
+  weaponSound();
+  weaponVibrate();
+  flashScreen();
+  shakeScreen();
+  spawnParticles(el, 7);
+  el.classList.add('smashing');
+  setTimeout(() => {
+    el.classList.remove('smashing');
+    el.classList.add('broken');
+    destroyed++;
+    updateStats();
+  }, 360);
+}
+
+function rageSmash(word, intensity) {
+  const alive = [...document.querySelectorAll('.room-item:not(.broken):not(.smashing)')];
+  if (!alive.length) { showBoom('ALL GONE!'); return; }
+
+  // FUCKKK=4, SHITTT=3, DAMN ITTT=2 — never all at once
+  const counts = { heavy: 4, medium: 3, light: 2 };
+  const n = Math.min(counts[intensity] || 3, alive.length);
+  const targets = alive.sort(() => Math.random() - 0.5).slice(0, n);
+
+  showBoom(word);
+  shakeScreen();
+  flashScreen();
+  if (intensity === 'heavy') { playHeavyCrash(); navigator.vibrate && navigator.vibrate([60,15,80,15,100]); }
+  else if (intensity === 'medium') { playGlassShatter(); navigator.vibrate && navigator.vibrate([30,10,50]); }
+  else { playMetalClang(); navigator.vibrate && navigator.vibrate([40,10,60]); }
+
+  targets.forEach((el, i) => {
+    setTimeout(() => {
+      if (el.classList.contains('broken')) return;
+      spawnParticles(el, 6);
+      el.classList.add('smashing');
+      setTimeout(() => {
+        el.classList.remove('smashing');
+        el.classList.add('broken');
+        destroyed++;
+        updateStats();
+      }, 360);
+    }, i * 160);
+  });
+}
+
+// ── VFX ────────────────────────────────────────────────────────
+const pEmojis = ['💥','✨','⚡','🔥','💫','💢','🌟'];
+
+function spawnParticles(el, count) {
+  const rect = el.getBoundingClientRect();
+  const cx = rect.left + rect.width / 2, cy = rect.top + rect.height / 2;
+  for (let i = 0; i < count; i++) {
+    const p = document.createElement('div');
+    p.className = 'particle';
+    p.textContent = pEmojis[Math.floor(Math.random() * pEmojis.length)];
+    p.style.cssText = `left:${cx}px;top:${cy}px;font-size:${12+Math.random()*18}px;position:fixed;pointer-events:none;z-index:99;`;
+    const angle = Math.random() * Math.PI * 2, dist = 45 + Math.random() * 110;
+    p.style.setProperty('--dx', Math.cos(angle) * dist + 'px');
+    p.style.setProperty('--dy', Math.sin(angle) * dist + 'px');
+    p.style.setProperty('--dur', (0.4 + Math.random() * 0.45) + 's');
+    document.body.appendChild(p);
+    setTimeout(() => p.remove(), 950);
+  }
+}
+
+function showBoom(text) {
+  const el = document.getElementById('explosion');
+  el.innerHTML = '';
+  const d = document.createElement('div'); d.className = 'boom-text'; d.textContent = text;
+  el.appendChild(d);
+  setTimeout(() => el.innerHTML = '', 700);
+}
+
+function shakeScreen() {
+  document.body.classList.remove('shaking');
+  void document.body.offsetWidth;
+  document.body.classList.add('shaking');
+  setTimeout(() => document.body.classList.remove('shaking'), 400);
+}
+
+function flashScreen() {
+  const f = document.getElementById('flash'); f.classList.add('active');
+  setTimeout(() => f.classList.remove('active'), 70);
+}
+
+function resetRoom() {
+  destroyed = 0;
+  document.querySelectorAll('.room-item').forEach(el => el.classList.remove('broken','smashing'));
+  updateStats();
+}
+</script>
+</body>
+</html>
